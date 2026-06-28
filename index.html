@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Lead Gen — COACH.X</title>
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --card: #1e1e1e;
+    --border: #2a2a2a;
+    --border-light: #333;
+    --accent: #7c5cfc;
+    --accent-dim: #7c5cfc22;
+    --accent-border: #7c5cfc55;
+    --green: #22c55e;
+    --green-dim: #22c55e18;
+    --amber: #f59e0b;
+    --amber-dim: #f59e0b18;
+    --red: #ef4444;
+    --red-dim: #ef444418;
+    --text: #e8e8e8;
+    --text-2: #a0a0a0;
+    --text-3: #555;
+    --radius: 10px;
+    --mono: 'Courier New', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.6; min-height: 100vh; }
+
+  /* LAYOUT */
+  .app { display: grid; grid-template-columns: 220px 1fr; grid-template-rows: 56px 1fr; min-height: 100vh; }
+  .topbar { grid-column: 1 / -1; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; z-index: 10; }
+  .logo { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .api-bar { display: flex; align-items: center; gap: 10px; }
+  .api-bar input { background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 12px; font-size: 12px; font-family: var(--mono); width: 280px; outline: none; }
+  .api-bar input:focus { border-color: var(--accent); }
+  .api-status { font-size: 11px; display: flex; align-items: center; gap: 5px; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
+  .status-dot.ok { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+  /* SIDEBAR */
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .nav-label { font-size: 10px; font-weight: 600; color: var(--text-3); letter-spacing: .08em; text-transform: uppercase; padding: 4px 8px; margin-top: 8px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; color: var(--text-2); font-size: 13px; border: none; background: none; width: 100%; text-align: left; transition: all .15s; }
+  .nav-item:hover { background: var(--card); color: var(--text); }
+  .nav-item.active { background: var(--accent-dim); color: var(--accent); border: 1px solid var(--accent-border); }
+  .nav-icon { font-size: 16px; width: 18px; text-align: center; }
+
+  /* MAIN */
+  .main { padding: 24px; overflow-y: auto; background: var(--bg); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .card-title { font-size: 11px; font-weight: 600; color: var(--text-3); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 16px; }
+  .page-header { margin-bottom: 24px; }
+  .page-title { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .page-sub { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+
+  /* STATS */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+  .stat-val { font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+  .stat-label { font-size: 11px; color: var(--text-2); margin-top: 2px; }
+  .stat-card.accent { border-color: var(--accent-border); background: var(--accent-dim); }
+  .stat-card.accent .stat-val { color: var(--accent); }
+  .stat-card.green { border-color: #22c55e44; background: var(--green-dim); }
+  .stat-card.green .stat-val { color: var(--green); }
+
+  /* FORM */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 11px; font-weight: 600; color: var(--text-2); letter-spacing: .04em; text-transform: uppercase; }
+  input, select, textarea { background: var(--bg); border: 1px solid var(--border-light); color: var(--text); border-radius: 8px; padding: 9px 12px; font-size: 13px; font-family: inherit; outline: none; width: 100%; transition: border-color .15s; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  select { cursor: pointer; }
+  textarea { min-height: 80px; resize: vertical; }
+  select option { background: var(--card); }
+
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all .15s; font-family: inherit; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #9070ff; }
+  .btn-primary:disabled { background: var(--border); color: var(--text-3); cursor: not-allowed; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border-light); color: var(--text-2); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+  /* LEADS TABLE */
+  .lead-table { width: 100%; border-collapse: collapse; }
+  .lead-table th { font-size: 10px; font-weight: 600; color: var(--text-3); letter-spacing: .06em; text-transform: uppercase; text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  .lead-table td { padding: 12px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 13px; }
+  .lead-table tr:last-child td { border-bottom: none; }
+  .lead-table tr:hover td { background: #ffffff05; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent-dim); border: 1px solid var(--accent-border); color: var(--accent); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+  .name-cell { display: flex; align-items: center; gap: 10px; }
+
+  /* BADGES */
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-hot { background: var(--red-dim); color: var(--red); border: 1px solid #ef444433; }
+  .badge-warm { background: var(--amber-dim); color: var(--amber); border: 1px solid #f59e0b33; }
+  .badge-cold { background: #ffffff08; color: var(--text-3); border: 1px solid var(--border); }
+  .badge-sent { background: var(--green-dim); color: var(--green); border: 1px solid #22c55e33; }
+
+  /* SCORE BAR */
+  .score-wrap { display: flex; align-items: center; gap: 8px; }
+  .score-bar { flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; min-width: 60px; }
+  .score-fill { height: 100%; border-radius: 2px; background: var(--accent); transition: width .6s ease; }
+  .score-fill.hot { background: var(--red); }
+  .score-fill.warm { background: var(--amber); }
+  .score-num { font-size: 11px; color: var(--text-2); min-width: 28px; }
+
+  /* COMPOSE */
+  .compose-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .msg-output { background: var(--bg); border: 1px solid var(--border-light); border-radius: 8px; padding: 14px; font-size: 13px; line-height: 1.8; color: var(--text); min-height: 120px; white-space: pre-wrap; font-family: inherit; position: relative; }
+  .msg-output.loading::after { content: '▋'; animation: blink .6s step-end infinite; color: var(--accent); }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* LOG */
+  .log-entry { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .log-entry:last-child { border-bottom: none; }
+  .log-time { color: var(--text-3); font-family: var(--mono); font-size: 11px; min-width: 48px; margin-top: 1px; }
+  .log-icon { min-width: 20px; font-size: 14px; }
+  .log-text { color: var(--text-2); }
+  .log-text strong { color: var(--text); }
+
+  /* PIPELINE VIZ */
+  .pipeline { display: flex; align-items: center; gap: 0; margin-bottom: 24px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; }
+  .p-step { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
+  .p-dot { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border-light); background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 16px; transition: all .3s; }
+  .p-dot.done { background: var(--green-dim); border-color: #22c55e44; }
+  .p-dot.active { background: var(--accent-dim); border-color: var(--accent); box-shadow: 0 0 12px var(--accent-dim); animation: glow 1s ease-in-out infinite alternate; }
+  @keyframes glow { to { box-shadow: 0 0 20px var(--accent-dim); } }
+  .p-label { font-size: 10px; color: var(--text-3); text-align: center; max-width: 70px; }
+  .p-line { flex: 1; height: 1px; background: var(--border); max-width: 40px; }
+
+  /* SAMPLE LEADS */
+  .sample-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  .sample-btn { background: var(--bg); border: 1px solid var(--border-light); border-radius: 8px; padding: 12px 14px; cursor: pointer; text-align: left; transition: all .15s; color: var(--text); }
+  .sample-btn:hover { border-color: var(--accent); background: var(--accent-dim); }
+  .sample-name { font-size: 13px; font-weight: 600; }
+  .sample-role { font-size: 11px; color: var(--text-2); margin-top: 2px; }
+
+  /* EMPTY */
+  .empty { text-align: center; padding: 48px 20px; color: var(--text-3); font-size: 13px; }
+  .empty-icon { font-size: 32px; margin-bottom: 12px; }
+
+  .flex-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+  .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; font-size: 11px; background: var(--bg); border: 1px solid var(--border); color: var(--text-2); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="logo"><div class="logo-dot"></div> AI Lead Gen</div>
+    <div class="api-bar">
+      <input type="password" id="api-key-input" placeholder="gsk_..." oninput="validateKey(this.value)">
+      <div class="api-status">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-label" style="font-size:11px;color:var(--text-3)">No key</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="nav-label">Workflow</div>
+    <button class="nav-item active" onclick="showPanel('capture',this)"><span class="nav-icon">📥</span> Capture lead</button>
+    <button class="nav-item" onclick="showPanel('leads',this)"><span class="nav-icon">👥</span> Lead pipeline</button>
+    <button class="nav-item" onclick="showPanel('compose',this)"><span class="nav-icon">🤖</span> AI outreach</button>
+    <div class="nav-label">System</div>
+    <button class="nav-item" onclick="showPanel('crm',this)"><span class="nav-icon">📋</span> CRM log</button>
+    <button class="nav-item" onclick="showPanel('settings',this)"><span class="nav-icon">⚙️</span> Workflow config</button>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- Pipeline bar -->
+    <div class="pipeline" id="pipeline-bar">
+      <div class="p-step"><div class="p-dot" id="dot-0">📥</div><div class="p-label">Capture</div></div>
+      <div class="p-line"></div>
+      <div class="p-step"><div class="p-dot" id="dot-1">🔍</div><div class="p-label">Enrich & score</div></div>
+      <div class="p-line"></div>
+      <div class="p-step"><div class="p-dot" id="dot-2">🤖</div><div class="p-label">AI message</div></div>
+      <div class="p-line"></div>
+      <div class="p-step"><div class="p-dot" id="dot-3">✉️</div><div class="p-label">Send outreach</div></div>
+      <div class="p-line"></div>
+      <div class="p-step"><div class="p-dot" id="dot-4">📋</div><div class="p-label">CRM logged</div></div>
+    </div>
+
+    <!-- CAPTURE -->
+    <div class="panel active" id="panel-capture">
+      <div class="page-header">
+        <div class="page-title">Capture a lead</div>
+        <div class="page-sub">Fill in manually or use a sample to test the pipeline</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Lead details</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Full name</label><input id="f-name" placeholder="Ahmed Saber" type="text"></div>
+          <div class="form-group"><label>Company</label><input id="f-co" placeholder="Noon Market" type="text"></div>
+          <div class="form-group"><label>Email</label><input id="f-email" placeholder="ahmed@company.eg" type="email"></div>
+          <div class="form-group"><label>WhatsApp / Phone</label><input id="f-phone" placeholder="+20 100 123 4567"></div>
+          <div class="form-group">
+            <label>Industry</label>
+            <select id="f-industry">
+              <option>E-commerce</option><option>Real estate</option><option>Healthcare</option>
+              <option>Education</option><option>Food & beverage</option><option>SaaS / Tech</option>
+              <option>Fitness & wellness</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Lead source</label>
+            <select id="f-source">
+              <option>LinkedIn</option><option>Website form</option><option>WhatsApp</option>
+              <option>Referral</option><option>Cold email</option><option>Instagram</option>
+            </select>
+          </div>
+          <div class="form-group full"><label>Pain point / need</label>
+            <textarea id="f-pain" placeholder="Describe what they need, their challenge, or why they reached out..."></textarea>
+          </div>
+        </div>
+        <div class="flex-row">
+          <button class="btn btn-primary" onclick="captureLead()">📥 Capture & enrich lead</button>
+          <button class="btn btn-ghost" onclick="clearForm()">Clear</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Quick samples</div>
+        <div style="font-size:12px;color:var(--text-2)">Click any to auto-fill and test the full pipeline</div>
+        <div class="sample-grid">
+          <div class="sample-btn" onclick="fillSample(0)">
+            <div class="sample-name">Ahmed Saber</div>
+            <div class="sample-role">E-commerce CEO · LinkedIn</div>
+          </div>
+          <div class="sample-btn" onclick="fillSample(1)">
+            <div class="sample-name">Nour El-Din</div>
+            <div class="sample-role">Real estate agent · WhatsApp</div>
+          </div>
+          <div class="sample-btn" onclick="fillSample(2)">
+            <div class="sample-name">Karim Youssef</div>
+            <div class="sample-role">SaaS founder · Website form</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEADS -->
+    <div class="panel" id="panel-leads">
+      <div class="page-header">
+        <div class="page-title">Lead pipeline</div>
+        <div class="page-sub">All captured leads, scored and ranked</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-val" id="s-total">0</div><div class="stat-label">Total leads</div></div>
+        <div class="stat-card accent"><div class="stat-val" id="s-hot">0</div><div class="stat-label">Hot leads (70%+)</div></div>
+        <div class="stat-card"><div class="stat-val" id="s-contacted">0</div><div class="stat-label">Messaged</div></div>
+        <div class="stat-card green"><div class="stat-val" id="s-converted">0</div><div class="stat-label">Converted</div></div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div id="lead-list-wrap"></div>
+      </div>
+    </div>
+
+    <!-- COMPOSE -->
+    <div class="panel" id="panel-compose">
+      <div class="page-header">
+        <div class="page-title">AI outreach</div>
+        <div class="page-sub">Generate personalized messages using Claude AI</div>
+      </div>
+      <div class="compose-grid">
+        <div>
+          <div class="card">
+            <div class="card-title">Message settings</div>
+            <div class="form-group" style="margin-bottom:12px">
+              <label>Select lead</label>
+              <select id="sel-lead"><option value="">— select a lead —</option></select>
+            </div>
+            <div class="form-group" style="margin-bottom:12px">
+              <label>Channel</label>
+              <select id="sel-channel">
+                <option>WhatsApp</option><option>Email</option><option>LinkedIn DM</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:12px">
+              <label>Tone</label>
+              <select id="sel-tone">
+                <option>Friendly & professional</option><option>Direct & concise</option>
+                <option>Consultative</option><option>Urgent / FOMO</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:16px">
+              <label>Goal</label>
+              <select id="sel-goal">
+                <option>Book a discovery call</option><option>Share a case study</option>
+                <option>Demo invitation</option><option>Follow-up after no reply</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" id="gen-btn" onclick="generateMessage()" disabled style="width:100%">🤖 Generate with AI</button>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">Generated message</div>
+            <div class="msg-output" id="msg-out">Select a lead and click generate...</div>
+            <div class="flex-row" id="msg-actions" style="display:none !important">
+              <button class="btn btn-primary btn-sm" onclick="markSent()">✉️ Mark as sent</button>
+              <button class="btn btn-ghost btn-sm" onclick="generateMessage()">↺ Regenerate</button>
+              <button class="btn btn-ghost btn-sm" onclick="copyMsg()">📋 Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CRM -->
+    <div class="panel" id="panel-crm">
+      <div class="page-header">
+        <div class="page-title">CRM log</div>
+        <div class="page-sub">Full activity history — mirrors what would sync to HubSpot or Airtable</div>
+      </div>
+      <div class="card">
+        <div id="crm-log-wrap"><div class="empty"><div class="empty-icon">📋</div>No activity yet. Capture a lead to get started.</div></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="panel" id="panel-settings">
+      <div class="page-header">
+        <div class="page-title">Workflow config</div>
+        <div class="page-sub">How this connects to real automation tools</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Automation stack</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Trigger platform</label>
+            <select><option>LinkedIn form</option><option>Website webhook</option><option>Typeform</option><option>Airtable row added</option></select>
+          </div>
+          <div class="form-group"><label>Automation engine</label>
+            <select><option>n8n (self-hosted)</option><option>Make.com</option><option>Zapier</option></select>
+          </div>
+          <div class="form-group"><label>CRM destination</label>
+            <select><option>Airtable</option><option>HubSpot</option><option>Google Sheets</option><option>Notion</option></select>
+          </div>
+          <div class="form-group"><label>Outreach channel</label>
+            <select><option>WhatsApp (Twilio)</option><option>Email (SendGrid)</option><option>LinkedIn API</option></select>
+          </div>
+          <div class="form-group"><label>AI model</label>
+            <select><option>LLaMA 3.3 70B (Groq)</option><option>LLaMA 3.1 8B (Groq)</option><option>Mixtral 8x7B (Groq)</option></select>
+          </div>
+          <div class="form-group"><label>Hot lead threshold (%)</label>
+            <input type="number" value="70" min="1" max="100">
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">n8n webhook URL (production)</div>
+        <div style="font-size:12px;color:var(--text-2);margin-bottom:10px">In production, paste your n8n webhook here. This demo runs the AI logic locally in the browser.</div>
+        <input placeholder="https://your-n8n.app/webhook/lead-gen" style="font-family:var(--mono);font-size:12px">
+        <div style="margin-top:12px;font-size:12px;color:var(--text-3)">
+          Real flow: LinkedIn/website form → n8n webhook → enrich node → Claude API node → CRM write node → WhatsApp/email send node
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+const SAMPLES = [
+  {name:'Ahmed Saber',co:'Noon Market',email:'ahmed@noonmarket.eg',phone:'+20 100 123 4567',industry:'E-commerce',source:'LinkedIn',pain:'We get 200+ inquiries daily but our team manually qualifies each one. We need AI to filter hot leads and send automated follow-ups instantly.'},
+  {name:'Nour El-Din',co:'Cairo Prime Realty',email:'nour@cairoprime.com',phone:'+20 110 987 6543',industry:'Real estate',source:'WhatsApp',pain:'Potential buyers message us on WhatsApp but we are slow to respond and lose deals. Need automated qualification and instant personalized replies.'},
+  {name:'Karim Youssef',co:'FlowStack',email:'karim@flowstack.io',phone:'+20 122 456 7890',industry:'SaaS / Tech',source:'Website form',pain:'Our free trial sign-ups go cold after day 1. We want AI-triggered onboarding emails based on what users actually do inside the product.'},
+];
+
+let leads = [], logs = [], apiKey = '', currentLeadId = null, generatedMsg = '';
+
+// API KEY
+function validateKey(v) {
+  apiKey = v.trim();
+  const dot = document.getElementById('status-dot');
+  const lbl = document.getElementById('status-label');
+  if (apiKey.startsWith('gsk_')) {
+    dot.classList.add('ok'); lbl.textContent = 'Groq key set'; lbl.style.color = 'var(--green)';
+    document.getElementById('gen-btn').disabled = leads.length === 0;
+  } else {
+    dot.classList.remove('ok'); lbl.textContent = apiKey ? 'Invalid key' : 'No key';
+    lbl.style.color = apiKey ? 'var(--red)' : 'var(--text-3)';
+  }
+}
+
+// NAV
+function showPanel(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// SAMPLES
+function fillSample(i) {
+  const s = SAMPLES[i];
+  document.getElementById('f-name').value = s.name;
+  document.getElementById('f-co').value = s.co;
+  document.getElementById('f-email').value = s.email;
+  document.getElementById('f-phone').value = s.phone;
+  document.getElementById('f-industry').value = s.industry;
+  document.getElementById('f-source').value = s.source;
+  document.getElementById('f-pain').value = s.pain;
+}
+
+function clearForm() {
+  ['f-name','f-co','f-email','f-phone','f-pain'].forEach(id => document.getElementById(id).value = '');
+}
+
+// CAPTURE
+function captureLead() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { alert('Please enter a name.'); return; }
+  const lead = {
+    id: Date.now(),
+    name, co: document.getElementById('f-co').value.trim() || 'Unknown',
+    email: document.getElementById('f-email').value.trim(),
+    phone: document.getElementById('f-phone').value.trim(),
+    industry: document.getElementById('f-industry').value,
+    source: document.getElementById('f-source').value,
+    pain: document.getElementById('f-pain').value.trim(),
+    messaged: false, score: 0,
+    ts: now()
+  };
+  animatePipeline([0, 1], () => {
+    lead.score = score(lead);
+    leads.unshift(lead);
+    addLog(lead.name, '📥', 'Lead captured via ' + lead.source);
+    addLog(lead.name, '🔍', 'Enriched: score ' + lead.score + '%' + (lead.score >= 70 ? ' — flagged HOT 🔥' : ''));
+    refreshAll(); clearForm();
+    showPanel('leads', document.querySelectorAll('.nav-item')[1]);
+  });
+}
+
+function score(l) {
+  let s = 25;
+  if (l.email) s += 15;
+  if (l.phone) s += 15;
+  if (l.pain && l.pain.length > 50) s += 20;
+  if (['LinkedIn','Referral'].includes(l.source)) s += 10;
+  if (['SaaS / Tech','E-commerce','Real estate'].includes(l.industry)) s += 10;
+  if (l.co && l.co !== 'Unknown') s += 5;
+  return Math.min(s, 97);
+}
+
+// PIPELINE ANIMATION
+function animatePipeline(steps, cb) {
+  const dots = document.querySelectorAll('.p-dot');
+  let i = 0;
+  function next() {
+    if (i > 0) { dots[steps[i-1]].classList.remove('active'); dots[steps[i-1]].classList.add('done'); }
+    if (i < steps.length) { dots[steps[i]].classList.add('active'); i++; setTimeout(next, 700); }
+    else if (cb) cb();
+  }
+  next();
+}
+
+// RENDER LEADS
+function refreshLeadList() {
+  const wrap = document.getElementById('lead-list-wrap');
+  if (!leads.length) {
+    wrap.innerHTML = '<div class="empty"><div class="empty-icon">👥</div>No leads yet. Capture one to get started.</div>';
+    return;
+  }
+  let html = `<table class="lead-table"><thead><tr>
+    <th>Name</th><th>Company</th><th>Industry</th><th>Source</th><th>Score</th><th>Status</th><th></th>
+  </tr></thead><tbody>`;
+  leads.forEach(l => {
+    const init = l.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const sc = l.score;
+    const tier = sc>=70?'hot':sc>=50?'warm':'cold';
+    const badge = l.messaged
+      ? '<span class="badge badge-sent">✉ Sent</span>'
+      : tier==='hot' ? '<span class="badge badge-hot">🔥 Hot</span>'
+      : tier==='warm' ? '<span class="badge badge-warm">Warm</span>'
+      : '<span class="badge badge-cold">Cold</span>';
+    html += `<tr>
+      <td><div class="name-cell"><div class="avatar">${init}</div><div><div>${l.name}</div><div style="font-size:11px;color:var(--text-3)">${l.email||''}</div></div></div></td>
+      <td>${l.co}</td>
+      <td><span class="tag">${l.industry}</span></td>
+      <td>${l.source}</td>
+      <td><div class="score-wrap"><div class="score-bar"><div class="score-fill ${tier}" style="width:${sc}%"></div></div><div class="score-num">${sc}%</div></div></td>
+      <td>${badge}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="quickCompose(${l.id})">✉ Message</button></td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+function refreshStats() {
+  document.getElementById('s-total').textContent = leads.length;
+  document.getElementById('s-hot').textContent = leads.filter(l=>l.score>=70).length;
+  document.getElementById('s-contacted').textContent = leads.filter(l=>l.messaged).length;
+  document.getElementById('s-converted').textContent = 0;
+}
+
+function refreshSelects() {
+  const sel = document.getElementById('sel-lead');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">— select a lead —</option>';
+  leads.forEach(l => {
+    const o = document.createElement('option');
+    o.value = l.id; o.textContent = l.name + ' · ' + l.co;
+    sel.appendChild(o);
+  });
+  if (prev) sel.value = prev;
+  const keyOk = apiKey.startsWith('gsk_');
+  document.getElementById('gen-btn').disabled = !leads.length || !keyOk;
+}
+
+function refreshAll() { refreshLeadList(); refreshStats(); refreshSelects(); renderCRM(); }
+
+// QUICK COMPOSE
+function quickCompose(id) {
+  document.getElementById('sel-lead').value = id;
+  document.getElementById('gen-btn').disabled = false;
+  showPanel('compose', document.querySelectorAll('.nav-item')[2]);
+}
+
+// AI GENERATE
+async function generateMessage() {
+  const selId = document.getElementById('sel-lead').value;
+  if (!selId) { alert('Select a lead first.'); return; }
+  if (!apiKey.startsWith('gsk_')) { alert('Enter your Groq API key at the top first.'); return; }
+  const lead = leads.find(l => l.id == selId);
+  if (!lead) return;
+
+  const channel = document.getElementById('sel-channel').value;
+  const tone = document.getElementById('sel-tone').value;
+  const goal = document.getElementById('sel-goal').value;
+
+  currentLeadId = lead.id;
+  const out = document.getElementById('msg-out');
+  const actions = document.getElementById('msg-actions');
+  out.textContent = '';
+  out.classList.add('loading');
+  actions.style.setProperty('display','none','important');
+  document.getElementById('gen-btn').disabled = true;
+
+  const prompt = `You are an AI sales assistant helping write a personalized ${channel} outreach message.
+
+Lead info:
+- Name: ${lead.name}
+- Company: ${lead.co}
+- Industry: ${lead.industry}
+- Lead source: ${lead.source}
+- Pain point: ${lead.pain || 'Not specified'}
+- Lead quality score: ${lead.score}%
+
+Task: Write a ${tone.toLowerCase()} ${channel} message with the goal to: ${goal}.
+
+Rules:
+- Under 120 words
+- Highly personalized — use their name, company, and pain point
+- Conversational, human-sounding — NOT corporate or generic
+- End with a clear, low-friction call to action
+- Output only the message text — no subject line label, no preamble`;
+
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + apiKey
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        max_tokens: 300,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    out.classList.remove('loading');
+    if (data.error) { out.textContent = 'API Error: ' + data.error.message; document.getElementById('gen-btn').disabled = false; return; }
+    generatedMsg = data?.choices?.[0]?.message?.content || 'No response.';
+    out.textContent = '';
+    let i = 0;
+    function type() { if (i < generatedMsg.length) { out.textContent += generatedMsg[i++]; setTimeout(type, 14); } }
+    type();
+    actions.style.removeProperty('display');
+    addLog(lead.name, '🤖', 'AI message generated for ' + channel);
+    animatePipeline([2], () => {});
+  } catch (e) {
+    out.classList.remove('loading');
+    out.textContent = 'Error: ' + e.message + '\n\nMake sure your API key is correct and you have credits.';
+  }
+  document.getElementById('gen-btn').disabled = false;
+}
+
+function markSent() {
+  const lead = leads.find(l => l.id == currentLeadId);
+  if (!lead) return;
+  const ch = document.getElementById('sel-channel').value;
+  lead.messaged = true;
+  addLog(lead.name, '✉️', 'Outreach sent via ' + ch);
+  animatePipeline([3, 4], () => {
+    addLog(lead.name, '📋', 'CRM updated — status: contacted');
+    refreshAll();
+  });
+}
+
+function copyMsg() {
+  navigator.clipboard.writeText(generatedMsg).then(() => {
+    const btn = event.target; btn.textContent = '✅ Copied!';
+    setTimeout(() => btn.textContent = '📋 Copy', 1500);
+  });
+}
+
+// LOG
+function addLog(name, icon, msg) {
+  logs.unshift({ name, icon, msg, ts: now() });
+  renderCRM();
+}
+
+function renderCRM() {
+  const wrap = document.getElementById('crm-log-wrap');
+  if (!logs.length) { wrap.innerHTML = '<div class="empty"><div class="empty-icon">📋</div>No activity yet.</div>'; return; }
+  wrap.innerHTML = logs.slice(0,50).map(l =>
+    `<div class="log-entry"><div class="log-time">${l.ts}</div><div class="log-icon">${l.icon}</div><div class="log-text"><strong>${l.name}:</strong> ${l.msg}</div></div>`
+  ).join('');
+}
+
+function now() { return new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+</script>
+</body>
+</html>
